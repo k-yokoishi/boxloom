@@ -7,6 +7,11 @@ base {
     archivesName = project.fabric_archives_base_name
 }
 
+loom {
+    // The server mod and its GameTests only need the dedicated server JAR.
+    serverOnlyMinecraftJar()
+}
+
 dependencies {
     implementation project(":core")
     include project(":core")
