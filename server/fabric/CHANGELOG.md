@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.11
+
+- Rename the player position endpoint to `GET /v1/players/{username}/location`.
+  Python SDK `0.1.0a11` exposes `get_player_location()` and `Player.get_location()`
+  and uses `Vec3` for precise coordinates and `BlockPos` for block coordinates.
+- Bind Python players received in events to the client that opened the stream,
+  and add typed event name constants for subscriptions.
+- Add `fill()` modes `replace`, `destroy`, `keep`, `outline`, `hollow`, and
+  `strict`, plus optional filters for existing block IDs and properties.
+- Build and test the mod against the dedicated Minecraft server JAR.
+
 ## 0.1.0-alpha.10
 
 - Return every destination slot and its added count from `give_item()`, with a
