@@ -73,7 +73,7 @@ wheels = [
 
 [[package]]
 name = "boxloom"
-version = "0.1.0a10"
+version = "0.1.0a11"
 source = { editable = "." }
 
 [package.dev-dependencies]

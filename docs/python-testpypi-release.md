@@ -24,21 +24,20 @@ The workflow can publish only from `main`. It uses the Python version in `sdks/p
 
 TestPyPI does not allow a published distribution file to be replaced. Increment the package version before publishing another build.
 
-Python SDK `0.1.0a10` adds destination slots and added counts to `give_item()`
-results, plus `select_slot()` on bound players, clients, and the top-level API.
-Programs can give bone meal, select the returned hotbar slot, and use it on a
-growing plant. A null slot means no hotbar slot received items; all inventory
-destinations remain available in `slots`. It retains targeting, attacks,
-continuous mining and item use, block-state updates, typed events, and Minecraft
-26.3 item constants. Loopback connections may omit the authentication token; a
-Fabric mod bound to a non-loopback address requires a non-empty token.
+Python SDK `0.1.0a11` uses `Vec3` for precise positions and `BlockPos` for block
+positions. Use `get_player_location(username)` or `player.get_location()` to read
+position, rotation, and dimension as a `PlayerLocation`. Players received in
+streamed events use the client that opened the stream. The SDK also adds typed
+event name constants such as `events.PLAYER_SWING` and extends `fill()` with fill
+modes and optional block-state filters. Use this SDK with Fabric mod
+`0.1.0-alpha.11` for the updated location and fill endpoints.
 
 ## Verify the published package
 
 The current SDK has no third-party runtime dependencies, so it can be installed directly from TestPyPI in a clean environment:
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ boxloom==0.1.0a10
+python -m pip install --index-url https://test.pypi.org/simple/ boxloom==0.1.0a11
 ```
 
 Then verify the installed package:
