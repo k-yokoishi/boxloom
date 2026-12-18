@@ -25,6 +25,14 @@ When the Minecraft log reports `Done`:
 2. Open `http://localhost:8080`.
 3. Run `python sample.py` in the browser-based editor's terminal.
 
+The editor includes the ty Python language server. Type `set_blo` in a Python
+file and accept the `set_block` completion to insert `from boxloom import set_block`
+automatically. Auto-import also works for standard-library symbols and packages
+available in the selected Python environment.
+
+If you already have the environment running, rebuild the editor with
+`docker compose up -d --build --no-deps code-server`.
+
 The first startup can take a few minutes while Docker downloads and builds the required components. Stop the environment without deleting the Minecraft world with:
 
 ```bash

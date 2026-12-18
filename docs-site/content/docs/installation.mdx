@@ -23,7 +23,16 @@ Wait until the Minecraft log reports `Done`, then:
 2. Open `http://localhost:8080`.
 3. Run `python sample.py` in the browser-based editor terminal.
 
-The editor already has the local Python SDK and connection settings configured. Stop the environment without deleting its Minecraft world with:
+The editor already has the local Python SDK and connection settings configured.
+It includes the ty Python language server for completions and automatic imports.
+Type `set_blo` in a Python file and accept the `set_block` completion to add
+`from boxloom import set_block` automatically. This also works for standard-library
+symbols and packages available in the selected Python environment.
+
+If the environment is already running, rebuild the editor with
+`docker compose up -d --build --no-deps code-server`.
+
+Stop the environment without deleting its Minecraft world with:
 
 ```bash
 docker compose down

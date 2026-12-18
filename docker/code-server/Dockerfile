@@ -10,5 +10,6 @@ RUN apt-get update \
 
 USER coder
 RUN code-server --install-extension ms-python.python
+RUN code-server --install-extension astral-sh.ty
 
 WORKDIR /home/coder/boxloom

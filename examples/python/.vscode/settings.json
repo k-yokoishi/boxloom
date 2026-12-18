@@ -1,8 +1,14 @@
 {
   "python.defaultInterpreterPath": "/usr/bin/python3",
-  "python.analysis.extraPaths": [
-    "/home/coder/boxloom/sdks/python/src"
-  ],
+  "python.languageServer": "None",
+  "ty.completions.autoImport": true,
+  "ty.configuration": {
+    "environment": {
+      "extra-paths": [
+        "/home/coder/boxloom/sdks/python/src"
+      ]
+    }
+  },
   "python.terminal.activateEnvironment": false,
   "git.openRepositoryInParentFolders": "never"
 }
