@@ -4,13 +4,16 @@ import com.sun.net.httpserver.HttpExchange
 import dev.boxloom.server.core.ApiException
 import dev.boxloom.server.core.BoxloomEventBroker
 import dev.boxloom.server.core.BlockActionEvent
+import dev.boxloom.server.core.BlockTargetHitEvent
 import dev.boxloom.server.core.ChatMessageEvent
 import dev.boxloom.server.core.EventCursorExpiredException
 import dev.boxloom.server.core.InvalidEventCursorException
 import dev.boxloom.server.core.PlayerDeathEvent
 import dev.boxloom.server.core.PlayerActionEvent
+import dev.boxloom.server.core.PlayerEvent
 import dev.boxloom.server.core.http.Router
 import dev.boxloom.server.core.http.SseWriter
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.IOException
@@ -89,10 +92,24 @@ internal class EventRoutes(
                                 is PlayerDeathEvent -> put("message", event.message)
                                 else -> Unit
                             }
-                            put("player", buildJsonObject {
-                                put("username", event.username)
-                                put("uuid", event.uuid)
-                            })
+                            if (event is PlayerEvent) {
+                                put("player", buildJsonObject {
+                                    put("username", event.username)
+                                    put("uuid", event.uuid)
+                                })
+                            }
+                            if (event is BlockTargetHitEvent) {
+                                put("player", event.player?.let { player ->
+                                    buildJsonObject {
+                                        put("username", player.username)
+                                        put("uuid", player.uuid)
+                                    }
+                                } ?: JsonNull)
+                                put("dimension", event.dimension)
+                                put("projectile", event.projectile)
+                                put("power", event.power)
+                                put("previous_power", event.previousPower)
+                            }
                             if (event is PlayerDeathEvent) {
                                 put("dimension", event.dimension)
                                 put("x", event.x)
@@ -108,8 +125,12 @@ internal class EventRoutes(
                                 put("hand", context.hand)
                                 put("item", context.item)
                             }
-                            if (event is BlockActionEvent) {
-                                val target = event.target
+                            val target = when (event) {
+                                is BlockActionEvent -> event.target
+                                is BlockTargetHitEvent -> event.target
+                                else -> null
+                            }
+                            if (target != null) {
                                 put("block", target.block)
                                 put("block_x", target.x)
                                 put("block_y", target.y)

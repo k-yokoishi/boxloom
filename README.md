@@ -201,6 +201,11 @@ These are server-observed attempts, not confirmations of success, and require
 no client-side mod. See the [action example](examples/python/watch_player_actions.py)
 and the [Python SDK event reference](sdks/python/README.md).
 
+Watch actual target block hits with `watch_event("block.target_hit")`.
+The event includes the target coordinates, projectile type, firing player (if
+present), and the hit's score (1–15), including hits during an existing pulse.
+See the [target hit example](examples/python/watch_target_hits.py).
+
 Use `watch_event("player.death")` to receive only player deaths, including their
 dimension and a `position` (`Vec3`) in Python. Both event types use `GET /v1/events`.
 

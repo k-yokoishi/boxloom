@@ -367,6 +367,7 @@ type inference for the corresponding event class. String filters are also suppor
 | `events.BLOCK_ATTACK` | `"block.attack"` | `BlockAttackEvent` |
 | `events.BLOCK_USE` | `"block.use"` | `BlockUseEvent` |
 | `events.ITEM_USE` | `"item.use"` | `ItemUseEvent` |
+| `events.BLOCK_TARGET_HIT` | `"block.target_hit"` | `BlockTargetHitEvent` |
 
 `watch_event(events.PLAYER_DEATH)` receives only player deaths;
 `watch_event(events.CHAT_MESSAGE)` receives only chat. `watch_event` also exists on
@@ -382,8 +383,8 @@ operations. Death and action events' own `position` and `dimension` fields remai
 snapshots from when the event occurred.
 
 `EventType` includes `"chat.message"`, `"player.death"`, `"player.swing"`,
-`"block.attack"`, `"block.use"`, and `"item.use"`. Type checkers reject
-unknown event type strings. `watch_event()` yields `Event`, a union of the six
+`"block.attack"`, `"block.use"`, `"item.use"`, and `"block.target_hit"`. Type checkers reject
+unknown event type strings. `watch_event()` yields `Event`, a union of the seven
 event classes, and checking `event.type` narrows it to the matching class.
 Overloads make `watch_event(events.PLAYER_DEATH)` yield `PlayerDeathEvent` directly,
 including inside a `with` block. The distribution includes `py.typed` so editors
@@ -424,6 +425,25 @@ main hand. Item use on a block, including placement, is observed as `block.use`;
 The same filters work with `subscribe_event`, with callbacks typed to the
 corresponding event class. See [`watch_player_actions.py`](../../examples/python/watch_player_actions.py)
 and [`subscribe_player_swing.py`](../../examples/python/subscribe_player_swing.py).
+
+Watch target block hits and receive the score calculated by Minecraft:
+
+```python
+from boxloom import events, watch_event
+
+with watch_event(events.BLOCK_TARGET_HIT) as hits:
+    for hit in hits:
+        print(hit.block_position, hit.power)
+```
+
+`BlockTargetHitEvent` carries `id`, `timestamp`, `dimension`, `block`,
+`block_position` (`BlockPos`), `face`, `projectile` (namespaced entity type),
+`player` (`Player` or `None` for projectiles without a player owner),
+`power` (the hit's strength from 1 to 15), and `previous_power` (the target's
+power before the hit, from 0 to 15). It fires for each actual projectile hit
+on a target block, including hits during an existing power pulse. Minecraft
+keeps the existing pulse in that case, while each event reports its own score.
+The same filter works with `subscribe_event()` and a typed callback.
 
 Receive callbacks while game logic continues on the main thread:
 

@@ -1,8 +1,10 @@
 package dev.boxloom.fabric
 
+import dev.boxloom.server.core.BlockTarget
 import dev.boxloom.server.core.BoxloomConfig
 import dev.boxloom.server.core.BoxloomEventBroker
 import dev.boxloom.server.core.BoxloomHttpServer
+import dev.boxloom.server.core.Player
 import net.fabricmc.api.ModInitializer
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents
@@ -10,8 +12,14 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents
 import net.fabricmc.loader.api.FabricLoader
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.server.MinecraftServer
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.entity.projectile.Projectile
+import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.block.state.properties.BlockStateProperties
+import net.minecraft.world.phys.BlockHitResult
 import org.slf4j.LoggerFactory
 import java.io.IOException
 import java.util.concurrent.atomic.AtomicReference
@@ -118,6 +126,29 @@ object BoxloomMod : ModInitializer {
     @JvmStatic
     fun publishPlayerSwing(player: ServerPlayer) {
         playerActions.swing(player)
+    }
+
+    @JvmStatic
+    fun publishBlockTargetHit(
+        level: ServerLevel,
+        state: BlockState,
+        hit: BlockHitResult,
+        projectile: Projectile,
+        power: Int,
+    ) {
+        val owner = projectile.owner as? ServerPlayer
+        val pos = hit.blockPos
+        events.publishBlockTargetHit(
+            owner?.let { Player(it.name.string, it.uuid.toString()) },
+            level.dimension().identifier().toString(),
+            BlockTarget(
+                BuiltInRegistries.BLOCK.getKey(state.block).toString(),
+                pos.x, pos.y, pos.z, hit.direction.serializedName,
+            ),
+            BuiltInRegistries.ENTITY_TYPE.getKey(projectile.type).toString(),
+            power,
+            state.getValue(BlockStateProperties.POWER),
+        )
     }
 
     @JvmStatic
