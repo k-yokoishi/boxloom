@@ -1500,6 +1500,66 @@ class BoxloomHttpServerTest {
     }
 
     @Test
+    fun `streams projectile block hits alongside target hits`() {
+        val events = BoxloomEventBroker()
+        val cursor = events.openCursor(null)
+        val stone = BlockTarget("minecraft:stone", -2, 63, 4, "north")
+        val target = stone.copy(block = "minecraft:target")
+        val player = Player("Steve", TEST_UUID)
+        val projectileUuid = "b0a3a521-2a7a-4ccf-838a-03155bccab8a"
+        val stoneHit = events.publishBlockProjectileHit(
+            player, "minecraft:overworld", stone, "minecraft:arrow", projectileUuid, -1.5, 63.5, 4.0,
+        )
+        val targetProjectile = events.publishBlockProjectileHit(
+            null, "minecraft:overworld", target, "minecraft:snowball", projectileUuid, -1.5, 63.5, 4.0,
+        )
+        val targetHit = events.publishBlockTargetHit(
+            null, "minecraft:overworld", target, "minecraft:snowball", 15, 0,
+        )
+        withServer(authToken = null, events = events) { server, _ ->
+            val response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder()
+                    .uri(URI("http://127.0.0.1:${server.boundPort}/v1/events"))
+                    .header("Last-Event-ID", cursor.toString())
+                    .GET().build(),
+                HttpResponse.BodyHandlers.ofInputStream(),
+            )
+            response.body().use { body ->
+                val reader = BufferedReader(InputStreamReader(body, StandardCharsets.UTF_8))
+                assertEquals("stream.ready", readSseEvent(reader)["event"])
+                for (event in listOf(stoneHit, targetProjectile)) {
+                    val frame = readSseEvent(reader)
+                    assertEquals("block.projectile_hit", frame["event"])
+                    assertEquals(event.id, frame["id"])
+                    val payload = Json.parseToJsonElement(frame.getValue("data")).jsonObject
+                    assertEquals(event.id, payload.getValue("id").jsonPrimitive.content)
+                    assertEquals(event.target.block, payload.getValue("block").jsonPrimitive.content)
+                    assertEquals(event.projectile, payload.getValue("projectile").jsonPrimitive.content)
+                    assertEquals(projectileUuid, payload.getValue("projectile_uuid").jsonPrimitive.content)
+                    assertEquals("-1.5", payload.getValue("hit_x").jsonPrimitive.content)
+                    assertEquals("63.5", payload.getValue("hit_y").jsonPrimitive.content)
+                    assertEquals("4.0", payload.getValue("hit_z").jsonPrimitive.content)
+                    assertEquals("-2", payload.getValue("block_x").jsonPrimitive.content)
+                    assertEquals("63", payload.getValue("block_y").jsonPrimitive.content)
+                    assertEquals("4", payload.getValue("block_z").jsonPrimitive.content)
+                    assertEquals("north", payload.getValue("face").jsonPrimitive.content)
+                    assertEquals("minecraft:overworld", payload.getValue("dimension").jsonPrimitive.content)
+                    if (event.player == null) {
+                        assertEquals(JsonNull, payload["player"])
+                    } else {
+                        assertEquals(TEST_UUID, payload.getValue("player").jsonObject.getValue("uuid").jsonPrimitive.content)
+                    }
+                }
+                val final = readSseEvent(reader)
+                assertEquals("block.target_hit", final["event"])
+                assertEquals(targetHit.id, final["id"])
+                val payload = Json.parseToJsonElement(final.getValue("data")).jsonObject
+                assertEquals("15", payload.getValue("power").jsonPrimitive.content)
+            }
+        }
+    }
+
+    @Test
     fun `streams target hits with per hit strength and optional player`() {
         val events = BoxloomEventBroker()
         val acknowledged = events.openCursor(null)

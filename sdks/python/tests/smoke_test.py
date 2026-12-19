@@ -132,6 +132,7 @@ def test_public_api_exports():
         ("BLOCK_USE", "block.use"),
         ("ITEM_USE", "item.use"),
         ("BLOCK_TARGET_HIT", "block.target_hit"),
+        ("BLOCK_PROJECTILE_HIT", "block.projectile_hit"),
     ):
         assert constant in events.__all__
         assert getattr(events, constant) == wire_name
@@ -153,6 +154,7 @@ def test_public_api_exports():
         ("block.use", boxloom.BlockUseEvent),
         ("item.use", boxloom.ItemUseEvent),
         ("block.target_hit", boxloom.BlockTargetHitEvent),
+        ("block.projectile_hit", boxloom.BlockProjectileHitEvent),
     ):
         assert getattr(boxloom.events, cls.__name__) is cls
     assert files("boxloom").joinpath("py.typed").is_file()
@@ -218,7 +220,7 @@ def test_models_and_event_streams():
     assert death.type == "player.death"
     with watch_event("player.death", reconnect=False) as deaths:
         assert isinstance(deaths, EventStream)
-    for event_name in ("player.swing", "block.attack", "block.use", "item.use", "block.target_hit"):
+    for event_name in ("player.swing", "block.attack", "block.use", "item.use", "block.target_hit", "block.projectile_hit"):
         with watch_event(event_name, reconnect=False) as actions:
             assert isinstance(actions, EventStream)
     summon_result = boxloom.SummonResult(

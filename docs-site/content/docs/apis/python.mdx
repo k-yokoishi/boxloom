@@ -1174,11 +1174,11 @@ ticks and empty clock or marker strings raise `ValueError` before any HTTP reque
 ```python
 EventType = Literal[
     "chat.message", "player.death", "player.swing", "block.attack", "block.use", "item.use",
-    "block.target_hit",
+    "block.target_hit", "block.projectile_hit",
 ]
 Event = Union[
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
-    BlockTargetHitEvent,
+    BlockTargetHitEvent, BlockProjectileHitEvent,
 ]
 
 watch_event(
@@ -1203,6 +1203,7 @@ are also supported.
 | `events.BLOCK_USE` | `"block.use"` | `BlockUseEvent` |
 | `events.ITEM_USE` | `"item.use"` | `ItemUseEvent` |
 | `events.BLOCK_TARGET_HIT` | `"block.target_hit"` | `BlockTargetHitEvent` |
+| `events.BLOCK_PROJECTILE_HIT` | `"block.projectile_hit"` | `BlockProjectileHitEvent` |
 
 ```python
 from boxloom import events, watch_event
@@ -1222,14 +1223,14 @@ with watch_event(events.CHAT_MESSAGE) as chats:
 
 **Returns** — `EventStream[Event]`, an iterator and context manager with `last_event_id` and `close()`.
 
-The stream yields the seven event classes listed above. All carry:
+The stream yields the eight event classes listed above. All carry:
 
 | Attribute | Type | Description |
 | --- | --- | --- |
 | `type` | `EventType` | Fixed event discriminator matching the selected `EventType`. |
 | `id` | `str` | Opaque event ID, usable as `last_event_id`. |
 | `timestamp` | `str` | UTC ISO-8601 instant. |
-| `player` | `Player` or `None` | The player, with `username` and `uuid`. Target hits may have no player owner. |
+| `player` | `Player` or `None` | The player, with `username` and `uuid`. Projectile hits may have no player owner. |
 
 `ChatEvent` and `PlayerDeathEvent` also carry `message` (`str`), the chat text
 or Minecraft's plain-text death message. `PlayerDeathEvent` also carries:
@@ -1292,6 +1293,27 @@ power before the hit, from 0 to 15). It fires for each actual projectile hit
 on a target block, including hits during an existing power pulse. Minecraft
 keeps the existing pulse in that case, while each event reports its own score.
 The same filter works with `subscribe_event()` and a typed callback.
+
+**Projectile block hits**
+
+Receive collisions with any block using `block.projectile_hit`:
+
+```python
+from boxloom import events, watch_event
+
+with watch_event(events.BLOCK_PROJECTILE_HIT) as hits:
+    for hit in hits:
+        print(hit.projectile, hit.block, hit.block_position, hit.hit_position)
+```
+
+`BlockProjectileHitEvent` carries the same projectile, player, dimension,
+block, block position, and face fields as the target hit event. It also has
+`projectile_uuid` (`str`) and `hit_position` (`Vec3`, the exact impact
+position). The target-specific power fields belong to `BlockTargetHitEvent`.
+The server captures the hit block before any collision effects change it.
+Target block collisions emit both events in order, so use only
+`block.target_hit` when counting target scores. Both filters are available
+with `subscribe_event()`.
 
 **Example**
 

@@ -14,6 +14,7 @@ from boxloom import (
     PlayerDeathEvent,
     PlayerSwingEvent,
     BlockAttackEvent,
+    BlockProjectileHitEvent,
     BlockTargetHitEvent,
     Player,
     BlockUseEvent,
@@ -35,6 +36,7 @@ def check_top_level() -> None:
     assert_type(watch_event("block.use"), EventStream[BlockUseEvent])
     assert_type(watch_event("item.use"), EventStream[ItemUseEvent])
     assert_type(watch_event("block.target_hit"), EventStream[BlockTargetHitEvent])
+    assert_type(watch_event("block.projectile_hit"), EventStream[BlockProjectileHitEvent])
     with watch_event("player.death") as deaths:
         assert_type(next(deaths), PlayerDeathEvent)
         for death in deaths:
@@ -57,6 +59,7 @@ def check_client(client: BoxloomClient, kind: Optional[EventType]) -> None:
     assert_type(client.watch_event("block.use"), EventStream[BlockUseEvent])
     assert_type(client.watch_event("item.use"), EventStream[ItemUseEvent])
     assert_type(client.watch_event("block.target_hit"), EventStream[BlockTargetHitEvent])
+    assert_type(client.watch_event("block.projectile_hit"), EventStream[BlockProjectileHitEvent])
     with client.watch_event(event_type="player.death") as deaths:
         assert_type(next(deaths), PlayerDeathEvent)
     with client.watch_chat() as chats:
@@ -71,6 +74,7 @@ def check_constant_filters(client: BoxloomClient) -> None:
     assert_type(events.BLOCK_USE, Literal["block.use"])
     assert_type(events.ITEM_USE, Literal["item.use"])
     assert_type(events.BLOCK_TARGET_HIT, Literal["block.target_hit"])
+    assert_type(events.BLOCK_PROJECTILE_HIT, Literal["block.projectile_hit"])
     assert_type(watch_event(events.CHAT_MESSAGE), EventStream[ChatEvent])
     assert_type(watch_event(events.PLAYER_DEATH), EventStream[PlayerDeathEvent])
     assert_type(watch_event(events.PLAYER_SWING), EventStream[PlayerSwingEvent])
@@ -78,6 +82,7 @@ def check_constant_filters(client: BoxloomClient) -> None:
     assert_type(watch_event(events.BLOCK_USE), EventStream[BlockUseEvent])
     assert_type(watch_event(events.ITEM_USE), EventStream[ItemUseEvent])
     assert_type(watch_event(events.BLOCK_TARGET_HIT), EventStream[BlockTargetHitEvent])
+    assert_type(watch_event(events.BLOCK_PROJECTILE_HIT), EventStream[BlockProjectileHitEvent])
     assert_type(client.watch_event(events.CHAT_MESSAGE), EventStream[ChatEvent])
     assert_type(client.watch_event(events.PLAYER_DEATH), EventStream[PlayerDeathEvent])
     assert_type(client.watch_event(events.PLAYER_SWING), EventStream[PlayerSwingEvent])
@@ -85,6 +90,7 @@ def check_constant_filters(client: BoxloomClient) -> None:
     assert_type(client.watch_event(events.BLOCK_USE), EventStream[BlockUseEvent])
     assert_type(client.watch_event(events.ITEM_USE), EventStream[ItemUseEvent])
     assert_type(client.watch_event(events.BLOCK_TARGET_HIT), EventStream[BlockTargetHitEvent])
+    assert_type(client.watch_event(events.BLOCK_PROJECTILE_HIT), EventStream[BlockProjectileHitEvent])
 
 
 def check_type_discriminator(event: Event) -> None:
@@ -111,6 +117,11 @@ def check_type_discriminator(event: Event) -> None:
         assert_type(event.power, int)
         assert_type(event.previous_power, int)
         assert_type(event.block_position.x, int)
+        assert_type(event.player, Optional[Player])
+    elif event.type == events.BLOCK_PROJECTILE_HIT:
+        assert_type(event, BlockProjectileHitEvent)
+        assert_type(event.hit_position.x, float)
+        assert_type(event.projectile_uuid, str)
         assert_type(event.player, Optional[Player])
     else:
         assert_type(event, ItemUseEvent)
@@ -150,6 +161,9 @@ def check_subscriptions(client: BoxloomClient, kind: Optional[EventType]) -> Non
     def on_target_hit(event: BlockTargetHitEvent) -> None:
         assert_type(event.power, int)
 
+    def on_projectile_hit(event: BlockProjectileHitEvent) -> None:
+        assert_type(event.hit_position.x, float)
+
     def on_any(event: Event) -> None:
         check_type_discriminator(event)
 
@@ -172,6 +186,8 @@ def check_subscriptions(client: BoxloomClient, kind: Optional[EventType]) -> Non
     assert_type(client.subscribe_event(events.ITEM_USE, callback=on_item_use), EventSubscription)
     assert_type(subscribe_event(events.BLOCK_TARGET_HIT, callback=on_target_hit), EventSubscription)
     assert_type(client.subscribe_event("block.target_hit", callback=on_target_hit), EventSubscription)
+    assert_type(subscribe_event(events.BLOCK_PROJECTILE_HIT, callback=on_projectile_hit), EventSubscription)
+    assert_type(client.subscribe_event("block.projectile_hit", callback=on_projectile_hit), EventSubscription)
     assert_type(client.subscribe_event(kind, callback=on_any), EventSubscription)
     assert_type(subscribe_event("player.swing", callback=on_player_swing), EventSubscription)
     assert_type(client.subscribe_event("player.swing", callback=on_player_swing), EventSubscription)
