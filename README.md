@@ -206,6 +206,11 @@ The event includes the target coordinates, projectile type, firing player (if
 present), and the hit's score (1–15), including hits during an existing pulse.
 See the [target hit example](examples/python/watch_target_hits.py).
 
+Watch projectile collisions with any block using `watch_event("block.projectile_hit")`.
+The event includes the hit block, exact impact position, projectile type and UUID,
+and optional player owner. Target hits produce both types of event.
+See the [projectile hit example](examples/python/watch_projectile_hits.py).
+
 Use `watch_event("player.death")` to receive only player deaths, including their
 dimension and a `position` (`Vec3`) in Python. Both event types use `GET /v1/events`.
 

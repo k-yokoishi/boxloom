@@ -284,8 +284,8 @@ class ItemUseEvent(_PlayerActionEvent):
 
 
 @dataclass(frozen=True)
-class BlockTargetHitEvent:
-    """A projectile hit a target block, with the strength calculated for that hit."""
+class _ProjectileBlockEvent:
+    """Server-side snapshot of a projectile collision with a block."""
 
     id: str
     timestamp: str
@@ -295,6 +295,21 @@ class BlockTargetHitEvent:
     block_position: BlockPos
     face: BlockFace
     projectile: str
+
+
+@dataclass(frozen=True)
+class BlockProjectileHitEvent(_ProjectileBlockEvent):
+    """A projectile hit a block, including the exact collision position."""
+
+    projectile_uuid: str
+    hit_position: Vec3
+    type: Literal["block.projectile_hit"] = field(default="block.projectile_hit", init=False)
+
+
+@dataclass(frozen=True)
+class BlockTargetHitEvent(_ProjectileBlockEvent):
+    """A projectile hit a target block, with the strength calculated for that hit."""
+
     power: int
     previous_power: int
     type: Literal["block.target_hit"] = field(default="block.target_hit", init=False)
@@ -302,16 +317,16 @@ class BlockTargetHitEvent:
 
 Event = Union[
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
-    BlockTargetHitEvent,
+    BlockTargetHitEvent, BlockProjectileHitEvent,
 ]
 EventType = Literal[
     "chat.message", "player.death", "player.swing", "block.attack", "block.use", "item.use",
-    "block.target_hit",
+    "block.target_hit", "block.projectile_hit",
 ]
 
 _EVENT_CLASSES = (
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
-    BlockTargetHitEvent,
+    BlockTargetHitEvent, BlockProjectileHitEvent,
 )
 _EVENT_TYPES = tuple(event.type for event in _EVENT_CLASSES)
 

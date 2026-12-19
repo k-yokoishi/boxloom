@@ -26,6 +26,7 @@ from ..errors import (
 from ..models import (
     BlockAttackEvent,
     BlockFace,
+    BlockProjectileHitEvent,
     BlockTargetHitEvent,
     BlockUseEvent,
     ChatEvent,
@@ -359,6 +360,7 @@ def _decode_boxloom_event(
         "block.attack",
         "block.use",
         "block.target_hit",
+        "block.projectile_hit",
         "item.use",
         "stream.reset",
         "error",
@@ -379,8 +381,8 @@ def _decode_boxloom_event(
         return _decode_chat_event(payload, frame.event_id, client)
     if frame.event_name == "player.death":
         return _decode_player_death_event(payload, frame.event_id, client)
-    if frame.event_name == "block.target_hit":
-        return _decode_block_target_hit_event(payload, frame.event_id, client)
+    if frame.event_name in {"block.target_hit", "block.projectile_hit"}:
+        return _decode_projectile_block_event(payload, frame.event_id, frame.event_name, client)
 
     if frame.event_name in {"player.swing", "block.attack", "block.use", "item.use"}:
         return _decode_player_action_event(payload, frame.event_id, frame.event_name, client)
@@ -442,14 +444,15 @@ def _decode_player_death_event(
     )
 
 
-def _decode_block_target_hit_event(
+def _decode_projectile_block_event(
     payload: Mapping[str, Any],
     event_id: Optional[str],
+    event_name: str,
     client: Optional["BoxloomClient"],
-) -> BlockTargetHitEvent:
+) -> Union[BlockTargetHitEvent, BlockProjectileHitEvent]:
     payload_id = _require_string(payload, "id")
     if event_id is None or event_id != payload_id:
-        raise ProtocolError("target hit payload id must match the SSE event id")
+        raise ProtocolError("projectile hit payload id must match the SSE event id")
     if "player" not in payload:
         raise ProtocolError("response field 'player' is required")
     player_value = payload["player"]
@@ -462,25 +465,30 @@ def _decode_block_target_hit_event(
             uuid=_require_string(player_value, "uuid"),
             _client=client,
         )
+    face = _require_string(payload, "face")
+    if face not in ("down", "up", "north", "south", "west", "east"):
+        raise ProtocolError("response field 'face' must be a block face direction")
+    common = (
+        payload_id,
+        _require_string(payload, "timestamp"),
+        player,
+        _require_string(payload, "dimension"),
+        _require_string(payload, "block"),
+        _require_block_pos(payload, ("block_x", "block_y", "block_z")),
+        cast(BlockFace, face),
+        _require_string(payload, "projectile"),
+    )
+    if event_name == "block.projectile_hit":
+        return BlockProjectileHitEvent(
+            *common,
+            projectile_uuid=_require_string(payload, "projectile_uuid"),
+            hit_position=_require_vec3(payload, ("hit_x", "hit_y", "hit_z")),
+        )
     power = _require_integer(payload, "power")
     previous_power = _require_integer(payload, "previous_power")
     if not 1 <= power <= 15 or not 0 <= previous_power <= 15:
         raise ProtocolError("target hit power must be 1–15 and previous_power must be 0–15")
-    face = _require_string(payload, "face")
-    if face not in ("down", "up", "north", "south", "west", "east"):
-        raise ProtocolError("response field 'face' must be a block face direction")
-    return BlockTargetHitEvent(
-        id=payload_id,
-        timestamp=_require_string(payload, "timestamp"),
-        player=player,
-        dimension=_require_string(payload, "dimension"),
-        block=_require_string(payload, "block"),
-        block_position=_require_block_pos(payload, ("block_x", "block_y", "block_z")),
-        face=cast(BlockFace, face),
-        projectile=_require_string(payload, "projectile"),
-        power=power,
-        previous_power=previous_power,
-    )
+    return BlockTargetHitEvent(*common, power, previous_power)
 
 
 _ActionEvent = Union[PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent]
