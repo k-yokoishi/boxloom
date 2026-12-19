@@ -1500,6 +1500,55 @@ class BoxloomHttpServerTest {
     }
 
     @Test
+    fun `streams target hits with per hit strength and optional player`() {
+        val events = BoxloomEventBroker()
+        val acknowledged = events.openCursor(null)
+        val target = BlockTarget("minecraft:target", -2, 63, 4, "north")
+        val center = events.publishBlockTargetHit(
+            Player("Steve", TEST_UUID), "minecraft:overworld", target, "minecraft:arrow", 15, 0,
+        )
+        withServer(authToken = null, events = events) { server, _ ->
+            val response = HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder()
+                    .uri(URI("http://127.0.0.1:${server.boundPort}/v1/events"))
+                    .header("Last-Event-ID", acknowledged.toString())
+                    .GET().build(),
+                HttpResponse.BodyHandlers.ofInputStream(),
+            )
+            response.body().use { body ->
+                val reader = BufferedReader(InputStreamReader(body, StandardCharsets.UTF_8))
+                assertEquals("stream.ready", readSseEvent(reader)["event"])
+                val edge = events.publishBlockTargetHit(
+                    null, "minecraft:overworld", target, "minecraft:arrow", 1, 15,
+                )
+                for (expected in listOf(center, edge)) {
+                    val frame = readSseEvent(reader)
+                    assertEquals("block.target_hit", frame["event"])
+                    assertEquals(expected.id, frame["id"])
+                    val payload = Json.parseToJsonElement(frame.getValue("data")).jsonObject
+                    assertEquals(expected.type, payload.getValue("type").jsonPrimitive.content)
+                    assertEquals(expected.id, payload.getValue("id").jsonPrimitive.content)
+                    assertEquals(expected.power.toString(), payload.getValue("power").jsonPrimitive.content)
+                    assertEquals(expected.previousPower.toString(), payload.getValue("previous_power").jsonPrimitive.content)
+                    assertEquals("minecraft:arrow", payload.getValue("projectile").jsonPrimitive.content)
+                    assertEquals("minecraft:target", payload.getValue("block").jsonPrimitive.content)
+                    assertEquals("-2", payload.getValue("block_x").jsonPrimitive.content)
+                    assertEquals("63", payload.getValue("block_y").jsonPrimitive.content)
+                    assertEquals("4", payload.getValue("block_z").jsonPrimitive.content)
+                    assertEquals("north", payload.getValue("face").jsonPrimitive.content)
+                    assertEquals("minecraft:overworld", payload.getValue("dimension").jsonPrimitive.content)
+                    if (expected.player == null) {
+                        assertEquals(JsonNull, payload["player"])
+                    } else {
+                        assertEquals("Steve", payload.getValue("player").jsonObject.getValue("username").jsonPrimitive.content)
+                        assertEquals(TEST_UUID, payload.getValue("player").jsonObject.getValue("uuid").jsonPrimitive.content)
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `rejects an event cursor whose retained history was evicted`() {
         val events = BoxloomEventBroker(capacity = 1)
         val cursor = events.openCursor(null)

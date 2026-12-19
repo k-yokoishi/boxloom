@@ -5,7 +5,8 @@
   "mixins": [
     "LivingEntityMixin",
     "ServerGamePacketListenerMixin",
-    "ServerPlayerGameModeAccessor"
+    "ServerPlayerGameModeAccessor",
+    "TargetBlockMixin"
   ],
   "injectors": {
     "defaultRequire": 1

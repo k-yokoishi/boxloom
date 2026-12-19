@@ -1174,9 +1174,11 @@ ticks and empty clock or marker strings raise `ValueError` before any HTTP reque
 ```python
 EventType = Literal[
     "chat.message", "player.death", "player.swing", "block.attack", "block.use", "item.use",
+    "block.target_hit",
 ]
 Event = Union[
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
+    BlockTargetHitEvent,
 ]
 
 watch_event(
@@ -1200,6 +1202,7 @@ are also supported.
 | `events.BLOCK_ATTACK` | `"block.attack"` | `BlockAttackEvent` |
 | `events.BLOCK_USE` | `"block.use"` | `BlockUseEvent` |
 | `events.ITEM_USE` | `"item.use"` | `ItemUseEvent` |
+| `events.BLOCK_TARGET_HIT` | `"block.target_hit"` | `BlockTargetHitEvent` |
 
 ```python
 from boxloom import events, watch_event
@@ -1219,14 +1222,14 @@ with watch_event(events.CHAT_MESSAGE) as chats:
 
 **Returns** — `EventStream[Event]`, an iterator and context manager with `last_event_id` and `close()`.
 
-The stream yields the six event classes listed above. All carry:
+The stream yields the seven event classes listed above. All carry:
 
 | Attribute | Type | Description |
 | --- | --- | --- |
 | `type` | `EventType` | Fixed event discriminator matching the selected `EventType`. |
 | `id` | `str` | Opaque event ID, usable as `last_event_id`. |
 | `timestamp` | `str` | UTC ISO-8601 instant. |
-| `player` | `Player` | The player, with `username` and `uuid`. |
+| `player` | `Player` or `None` | The player, with `username` and `uuid`. Target hits may have no player owner. |
 
 `ChatEvent` and `PlayerDeathEvent` also carry `message` (`str`), the chat text
 or Minecraft's plain-text death message. `PlayerDeathEvent` also carries:
@@ -1268,6 +1271,27 @@ with watch_event(events.PLAYER_SWING) as swings:
         if event.item == "minecraft:diamond_sword":
             print(event.player.username, "swung a diamond sword")
 ```
+
+**Target block hits**
+
+Watch target block hits and receive the score calculated by Minecraft:
+
+```python
+from boxloom import events, watch_event
+
+with watch_event(events.BLOCK_TARGET_HIT) as hits:
+    for hit in hits:
+        print(hit.block_position, hit.power)
+```
+
+`BlockTargetHitEvent` carries `id`, `timestamp`, `dimension`, `block`,
+`block_position` (`BlockPos`), `face`, `projectile` (namespaced entity type),
+`player` (`Player` or `None` for projectiles without a player owner),
+`power` (the hit's strength from 1 to 15), and `previous_power` (the target's
+power before the hit, from 0 to 15). It fires for each actual projectile hit
+on a target block, including hits during an existing power pulse. Minecraft
+keeps the existing pulse in that case, while each event reports its own score.
+The same filter works with `subscribe_event()` and a typed callback.
 
 **Example**
 
