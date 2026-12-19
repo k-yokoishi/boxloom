@@ -52,6 +52,21 @@ class BoxloomEventBroker(
     fun publishItemUse(context: PlayerActionContext): ItemUseEvent =
         publish { cursor, timestamp -> ItemUseEvent(cursor, timestamp, context) }
 
+    fun publishBlockProjectileHit(
+        player: Player?,
+        dimension: String,
+        target: BlockTarget,
+        projectile: String,
+        projectileUuid: String,
+        hitX: Double,
+        hitY: Double,
+        hitZ: Double,
+    ): BlockProjectileHitEvent = publish { cursor, timestamp ->
+        BlockProjectileHitEvent(
+            cursor, timestamp, player, dimension, target, projectile, projectileUuid, hitX, hitY, hitZ,
+        )
+    }
+
     fun publishBlockTargetHit(
         player: Player?,
         dimension: String,
@@ -282,16 +297,40 @@ class ItemUseEvent internal constructor(
     override val type: String = "item.use"
 }
 
-class BlockTargetHitEvent internal constructor(
+sealed class ProjectileBlockEvent(
     cursor: EventCursor,
     timestamp: Instant,
     val player: Player?,
     val dimension: String,
     val target: BlockTarget,
     val projectile: String,
+) : BoxloomEvent(cursor, timestamp)
+
+class BlockProjectileHitEvent internal constructor(
+    cursor: EventCursor,
+    timestamp: Instant,
+    player: Player?,
+    dimension: String,
+    target: BlockTarget,
+    projectile: String,
+    val projectileUuid: String,
+    val hitX: Double,
+    val hitY: Double,
+    val hitZ: Double,
+) : ProjectileBlockEvent(cursor, timestamp, player, dimension, target, projectile) {
+    override val type: String = "block.projectile_hit"
+}
+
+class BlockTargetHitEvent internal constructor(
+    cursor: EventCursor,
+    timestamp: Instant,
+    player: Player?,
+    dimension: String,
+    target: BlockTarget,
+    projectile: String,
     val power: Int,
     val previousPower: Int,
-) : BoxloomEvent(cursor, timestamp) {
+) : ProjectileBlockEvent(cursor, timestamp, player, dimension, target, projectile) {
     override val type: String = "block.target_hit"
 }
 

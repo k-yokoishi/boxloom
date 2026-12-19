@@ -224,6 +224,33 @@ class TestSubscription:
         assert calls[0].block_position == boxloom.BlockPos(3, 64, 8)
         assert calls[0].player is None
 
+    def test_projectile_hit_reaches_callback(self):
+        scenario = self.scenario()
+        calls = []
+        received = threading.Event()
+
+        def callback(event):
+            calls.append(event)
+            received.set()
+
+        subscription = self.subscribe(boxloom.events.BLOCK_PROJECTILE_HIT, callback=callback)
+        scenario.frames.put(_frame(
+            "block.projectile_hit", "session:1",
+            id="session:1", timestamp="2026-12-19T00:00:00Z",
+            player=None, dimension="minecraft:overworld",
+            block="minecraft:stone", block_x=3, block_y=64, block_z=8, face="north",
+            projectile="minecraft:snowball", projectile_uuid="projectile-uuid",
+            hit_x=3.5, hit_y=64.5, hit_z=8.0,
+        ))
+        assert received.wait(2)
+        subscription.stop()
+        subscription.join(2)
+        subscription.raise_if_failed()
+        assert len(calls) == 1
+        assert isinstance(calls[0], boxloom.BlockProjectileHitEvent)
+        assert calls[0].hit_position == boxloom.Vec3(3.5, 64.5, 8.0)
+        assert calls[0].projectile_uuid == "projectile-uuid"
+
     def test_callback_can_use_the_event_player_after_default_client_changes(self):
         scenario = self.scenario()
         received = threading.Event()

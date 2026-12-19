@@ -25,6 +25,7 @@ from .events import (
     PlayerDeathEvent,
     PlayerSwingEvent,
     BlockAttackEvent,
+    BlockProjectileHitEvent,
     BlockTargetHitEvent,
     BlockUseEvent,
     ItemUseEvent,
@@ -84,6 +85,7 @@ __all__ = [
     "PlayerDeathEvent",
     "PlayerSwingEvent",
     "BlockAttackEvent",
+    "BlockProjectileHitEvent",
     "BlockTargetHitEvent",
     "BlockUseEvent",
     "ItemUseEvent",
@@ -298,6 +300,14 @@ def watch_event(
     reconnect: bool = True,
 ) -> EventStream[BlockTargetHitEvent]: ...
 
+@overload
+def watch_event(
+    event_type: Literal["block.projectile_hit"],
+    *,
+    last_event_id: Optional[str] = None,
+    reconnect: bool = True,
+) -> EventStream[BlockProjectileHitEvent]: ...
+
 
 @overload
 def watch_event(
@@ -394,6 +404,16 @@ def subscribe_event(
     event_type: Literal["block.target_hit"],
     *,
     callback: Callable[[BlockTargetHitEvent], None],
+    on_error: Optional[Callable[[Exception], None]] = None,
+    last_event_id: Optional[str] = None,
+    reconnect: bool = True,
+) -> EventSubscription: ...
+
+@overload
+def subscribe_event(
+    event_type: Literal["block.projectile_hit"],
+    *,
+    callback: Callable[[BlockProjectileHitEvent], None],
     on_error: Optional[Callable[[Exception], None]] = None,
     last_event_id: Optional[str] = None,
     reconnect: bool = True,

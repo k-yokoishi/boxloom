@@ -129,6 +129,19 @@ object BoxloomMod : ModInitializer {
     }
 
     @JvmStatic
+    fun publishBlockProjectileHit(level: ServerLevel, state: BlockState, hit: BlockHitResult, projectile: Projectile) {
+        val location = hit.location
+        events.publishBlockProjectileHit(
+            projectilePlayer(projectile),
+            level.dimension().identifier().toString(),
+            blockTarget(state, hit),
+            BuiltInRegistries.ENTITY_TYPE.getKey(projectile.type).toString(),
+            projectile.uuid.toString(),
+            location.x, location.y, location.z,
+        )
+    }
+
+    @JvmStatic
     fun publishBlockTargetHit(
         level: ServerLevel,
         state: BlockState,
@@ -136,18 +149,24 @@ object BoxloomMod : ModInitializer {
         projectile: Projectile,
         power: Int,
     ) {
-        val owner = projectile.owner as? ServerPlayer
-        val pos = hit.blockPos
         events.publishBlockTargetHit(
-            owner?.let { Player(it.name.string, it.uuid.toString()) },
+            projectilePlayer(projectile),
             level.dimension().identifier().toString(),
-            BlockTarget(
-                BuiltInRegistries.BLOCK.getKey(state.block).toString(),
-                pos.x, pos.y, pos.z, hit.direction.serializedName,
-            ),
+            blockTarget(state, hit),
             BuiltInRegistries.ENTITY_TYPE.getKey(projectile.type).toString(),
             power,
             state.getValue(BlockStateProperties.POWER),
+        )
+    }
+
+    private fun projectilePlayer(projectile: Projectile): Player? =
+        (projectile.owner as? ServerPlayer)?.let { Player(it.name.string, it.uuid.toString()) }
+
+    private fun blockTarget(state: BlockState, hit: BlockHitResult): BlockTarget {
+        val pos = hit.blockPos
+        return BlockTarget(
+            BuiltInRegistries.BLOCK.getKey(state.block).toString(),
+            pos.x, pos.y, pos.z, hit.direction.serializedName,
         )
     }
 
