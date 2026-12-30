@@ -1095,6 +1095,7 @@ The stream opens with `retry: 1000`, sends comment heartbeats while idle, and em
 | `block.attack` | Common action fields plus block target fields below | A request to start attacking a block. |
 | `block.use` | Common action fields plus block target fields below | A request to use a block. |
 | `item.use` | Common action fields below | A request to use a non-empty held item. |
+| `block.target_hit` | Target hit fields below | A projectile hit a target block. |
 | `stream.reset` | `type`, `code`, `message` | The cursor became unusable; the response ends after this event. |
 | `error` | `type`, `code`, `message` | An unrecoverable stream failure; the response ends. |
 
@@ -1111,6 +1112,14 @@ attack can also emit a swing. Holding a button can repeat actions. Item use on a
 block, including placement, is covered by `block.use`; `item.use` observes the
 separate item-use path. In Minecraft 26.3 swings use the main hand. No client mod
 is required.
+
+Target hit events carry `type`, `id`, `timestamp`, `dimension`, the block target
+fields above, `projectile` (namespaced projectile entity ID), `player` (object
+with `username` and `uuid`, or `null` for projectiles without a player owner),
+`power` (strength calculated for the hit, 1–15), and `previous_power` (the
+target's power before the hit, 0–15). Each hit produces an event, including
+hits during an existing power pulse. The latter retain the existing pulse
+while reporting the new hit's calculated strength.
 
 Event IDs are opaque and must not be parsed. Use them for deduplication when your processing and cursor persistence are not atomic.
 

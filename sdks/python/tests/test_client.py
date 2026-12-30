@@ -1517,6 +1517,57 @@ class TestClient:
         with boxloom.watch_event(reconnect=False) as events:
             assert [next(events).type for _ in kinds] == list(kinds)
 
+    @pytest.mark.parametrize("player", [None, {"username": "Steve", "uuid": "player-uuid"}])
+    def test_target_hit_event_decodes_and_filters(self, player):
+        payload = _target_hit_payload("session:2", player=player)
+        for api in (boxloom, boxloom.BoxloomClient(base_url=self.base_url)):
+            _ApiHandler.stream_responses = [
+                (200, "text/event-stream", _chat_sse("session:1", "skip")
+                 + _sse("block.target_hit", "session:2", payload))
+            ]
+            with api.watch_event(boxloom.events.BLOCK_TARGET_HIT, reconnect=False) as stream:
+                event = next(stream)
+                assert stream.last_event_id == "session:2"
+            assert isinstance(event, boxloom.BlockTargetHitEvent)
+            assert event.type == "block.target_hit"
+            assert event.dimension == "minecraft:overworld"
+            assert event.block == boxloom.blocks.TARGET
+            assert event.block_position == boxloom.BlockPos(-2, 63, 4)
+            assert event.face == "north"
+            assert event.projectile == boxloom.entities.ARROW
+            assert event.power == 15
+            assert event.previous_power == 0
+            if player is None:
+                assert event.player is None
+            else:
+                assert event.player.username == "Steve"
+
+    @pytest.mark.parametrize("changes", [
+        {"power": 0}, {"power": 16}, {"power": True}, {"power": "15"},
+        {"previous_power": -1}, {"previous_power": 16}, {"previous_power": False},
+        {"player": "Steve"}, {"player": {"username": "Steve"}},
+        {"block_x": 1.5}, {"face": "invalid"}, {"projectile": None},
+        {"id": "wrong"}, {"type": "wrong"},
+    ])
+    def test_target_hit_event_rejects_invalid_payload(self, changes):
+        payload = _target_hit_payload("session:1", **changes)
+        _ApiHandler.stream_responses = [
+            (200, "text/event-stream", _sse("block.target_hit", "session:1", payload))
+        ]
+        with boxloom.watch_event("block.target_hit", reconnect=False) as stream:
+            with pytest.raises(boxloom.ProtocolError):
+                next(stream)
+
+    def test_target_hit_event_requires_player_field_even_when_unknown(self):
+        payload = _target_hit_payload("session:1")
+        del payload["player"]
+        _ApiHandler.stream_responses = [
+            (200, "text/event-stream", _sse("block.target_hit", "session:1", payload))
+        ]
+        with boxloom.watch_event("block.target_hit", reconnect=False) as stream:
+            with pytest.raises(boxloom.ProtocolError):
+                next(stream)
+
     def test_action_events_are_skipped_by_chat_filter_and_advance_resume_cursor(self):
         _ApiHandler.stream_responses = [
             (
@@ -2514,6 +2565,19 @@ def _sse(event, event_id, payload):
         "data: " + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )
     return ("\n".join(fields) + "\n\n").encode("utf-8")
+
+
+def _target_hit_payload(event_id, **changes):
+    payload = {
+        "type": "block.target_hit", "id": event_id,
+        "timestamp": "2026-12-19T00:00:00Z",
+        "player": None, "dimension": "minecraft:overworld",
+        "block": "minecraft:target", "block_x": -2, "block_y": 63, "block_z": 4,
+        "face": "north", "projectile": "minecraft:arrow",
+        "power": 15, "previous_power": 0,
+    }
+    payload.update(changes)
+    return payload
 
 
 def _action_payload(kind, event_id):

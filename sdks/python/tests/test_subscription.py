@@ -195,6 +195,35 @@ class TestSubscription:
         assert [event.type for event in calls] == expected
         assert all((event.item == "minecraft:diamond_sword" for event in calls))
 
+    @pytest.mark.parametrize("event_filter", [None, boxloom.events.BLOCK_TARGET_HIT])
+    def test_target_hit_reaches_callback(self, event_filter):
+        scenario = self.scenario()
+        calls = []
+        received = threading.Event()
+
+        def callback(event):
+            calls.append(event)
+            received.set()
+
+        subscription = self.subscribe(event_filter, callback=callback)
+        scenario.frames.put(_frame(
+            "block.target_hit", "session:1",
+            id="session:1", timestamp="2026-12-19T00:00:00Z",
+            player=None, dimension="minecraft:overworld",
+            block="minecraft:target", block_x=3, block_y=64, block_z=8,
+            face="north", projectile="minecraft:arrow", power=7, previous_power=15,
+        ))
+        assert received.wait(2)
+        subscription.stop()
+        subscription.join(2)
+        subscription.raise_if_failed()
+        assert len(calls) == 1
+        assert isinstance(calls[0], boxloom.BlockTargetHitEvent)
+        assert calls[0].power == 7
+        assert calls[0].previous_power == 15
+        assert calls[0].block_position == boxloom.BlockPos(3, 64, 8)
+        assert calls[0].player is None
+
     def test_callback_can_use_the_event_player_after_default_client_changes(self):
         scenario = self.scenario()
         received = threading.Event()

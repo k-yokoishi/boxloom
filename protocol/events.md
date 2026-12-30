@@ -1,6 +1,6 @@
 # Event stream protocol
 
-`GET /v1/events` is one long-lived Server-Sent Events (SSE) response carrying player chat, death, and action events. Clients distinguish events by their SSE event name and matching JSON `type`; WebSocket negotiation and client-to-server messages are not part of this endpoint.
+`GET /v1/events` is one long-lived Server-Sent Events (SSE) response carrying player chat, death, action, and target hit events. Clients distinguish events by their SSE event name and matching JSON `type`; WebSocket negotiation and client-to-server messages are not part of this endpoint.
 
 ## Opening and resuming
 
@@ -29,6 +29,7 @@ The response starts with `retry: 1000`, sends comment heartbeats during idle per
 | `block.attack` | `type`, `id`, `timestamp`, `player`, action and block fields below | A request to start attacking a block, before destruction succeeds. |
 | `block.use` | `type`, `id`, `timestamp`, `player`, action and block fields below | A request to use a block, before the interaction succeeds. |
 | `item.use` | `type`, `id`, `timestamp`, `player`, action fields below | A request to use a non-empty held item, before consumption or other changes. |
+| `block.target_hit` | `type`, `id`, `timestamp`, target hit fields below | A projectile hit a target block. |
 | `stream.reset` | `type`, `code`, `message` | The current cursor became unusable; the response ends after this event. |
 | `error` | `type`, `code`, `message` | An unrecoverable server-side stream failure; the response ends. |
 
@@ -66,6 +67,29 @@ missed. One action may produce both `player.swing` and `block.attack`; count onl
 actions, so these events do not represent raw mouse button presses or releases.
 No client-side mod is required for any of the four events. All action events
 share the same cursor and 1,024-event retention budget as chat and deaths.
+
+## Target block hits
+
+`block.target_hit` is emitted once per projectile hit processed by a target block.
+Its fields are captured on the server thread and share the event stream cursor
+and retention budget.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `player` | object or null | Firing player identity (`username`, `uuid`), or `null` if no player owns the projectile. |
+| `dimension` | string | Namespaced dimension ID. |
+| `block` | string | Namespaced block ID, normally `minecraft:target`. |
+| `block_x`, `block_y`, `block_z` | integer | Target block coordinates. |
+| `face` | string | Hit face, using the same directions as block action events. |
+| `projectile` | string | Namespaced projectile entity type, such as `minecraft:arrow`. |
+| `power` | integer | Vanilla strength calculated for this hit, from 1 to 15. |
+| `previous_power` | integer | Target block's power immediately before the hit, from 0 to 15. |
+
+The hit score is calculated even if a previous hit has already powered the target.
+Minecraft retains its existing pulse until the scheduled reset in that case.
+`power` always reports the hit's calculated strength. Use the block-state API
+to read the current output. Power expiration and block state edits do not
+generate target hit events.
 
 ## Framing
 

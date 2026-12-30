@@ -52,6 +52,17 @@ class BoxloomEventBroker(
     fun publishItemUse(context: PlayerActionContext): ItemUseEvent =
         publish { cursor, timestamp -> ItemUseEvent(cursor, timestamp, context) }
 
+    fun publishBlockTargetHit(
+        player: Player?,
+        dimension: String,
+        target: BlockTarget,
+        projectile: String,
+        power: Int,
+        previousPower: Int,
+    ): BlockTargetHitEvent = publish { cursor, timestamp ->
+        BlockTargetHitEvent(cursor, timestamp, player, dimension, target, projectile, power, previousPower)
+    }
+
     private fun <T : BoxloomEvent> publish(create: (EventCursor, Instant) -> T): T =
         lock.withLock {
             check(!closed) { "The event broker is closed" }
@@ -172,8 +183,6 @@ class EventCursor internal constructor(
 sealed class BoxloomEvent(
     val cursor: EventCursor,
     val timestamp: Instant,
-    val username: String,
-    val uuid: String,
 ) {
     abstract val type: String
 
@@ -181,13 +190,20 @@ sealed class BoxloomEvent(
         get() = cursor.toString()
 }
 
+sealed class PlayerEvent(
+    cursor: EventCursor,
+    timestamp: Instant,
+    val username: String,
+    val uuid: String,
+) : BoxloomEvent(cursor, timestamp)
+
 class ChatMessageEvent internal constructor(
     cursor: EventCursor,
     timestamp: Instant,
     val message: String,
     username: String,
     uuid: String,
-) : BoxloomEvent(cursor, timestamp, username, uuid) {
+) : PlayerEvent(cursor, timestamp, username, uuid) {
     override val type: String = "chat.message"
 }
 
@@ -201,7 +217,7 @@ class PlayerDeathEvent internal constructor(
     val x: Double,
     val y: Double,
     val z: Double,
-) : BoxloomEvent(cursor, timestamp, username, uuid) {
+) : PlayerEvent(cursor, timestamp, username, uuid) {
     override val type: String = "player.death"
 }
 
@@ -223,7 +239,7 @@ sealed class PlayerActionEvent(
     cursor: EventCursor,
     timestamp: Instant,
     val context: PlayerActionContext,
-) : BoxloomEvent(cursor, timestamp, context.username, context.uuid)
+) : PlayerEvent(cursor, timestamp, context.username, context.uuid)
 
 class PlayerSwingEvent internal constructor(
     cursor: EventCursor,
@@ -264,6 +280,19 @@ class ItemUseEvent internal constructor(
     context: PlayerActionContext,
 ) : PlayerActionEvent(cursor, timestamp, context) {
     override val type: String = "item.use"
+}
+
+class BlockTargetHitEvent internal constructor(
+    cursor: EventCursor,
+    timestamp: Instant,
+    val player: Player?,
+    val dimension: String,
+    val target: BlockTarget,
+    val projectile: String,
+    val power: Int,
+    val previousPower: Int,
+) : BoxloomEvent(cursor, timestamp) {
+    override val type: String = "block.target_hit"
 }
 
 class InvalidEventCursorException(message: String) : IllegalArgumentException(message)

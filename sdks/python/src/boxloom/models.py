@@ -283,15 +283,35 @@ class ItemUseEvent(_PlayerActionEvent):
     type: Literal["item.use"] = field(default="item.use", init=False)
 
 
+@dataclass(frozen=True)
+class BlockTargetHitEvent:
+    """A projectile hit a target block, with the strength calculated for that hit."""
+
+    id: str
+    timestamp: str
+    player: Optional[Player]
+    dimension: str
+    block: str
+    block_position: BlockPos
+    face: BlockFace
+    projectile: str
+    power: int
+    previous_power: int
+    type: Literal["block.target_hit"] = field(default="block.target_hit", init=False)
+
+
 Event = Union[
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
+    BlockTargetHitEvent,
 ]
 EventType = Literal[
     "chat.message", "player.death", "player.swing", "block.attack", "block.use", "item.use",
+    "block.target_hit",
 ]
 
 _EVENT_CLASSES = (
     ChatEvent, PlayerDeathEvent, PlayerSwingEvent, BlockAttackEvent, BlockUseEvent, ItemUseEvent,
+    BlockTargetHitEvent,
 )
 _EVENT_TYPES = tuple(event.type for event in _EVENT_CLASSES)
 

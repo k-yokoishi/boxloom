@@ -5,6 +5,7 @@ from typing import Final as _Final, Literal as _Literal
 from ..errors import EventCursorExpiredError, EventStreamError
 from ..models import (
     BlockAttackEvent,
+    BlockTargetHitEvent,
     BlockUseEvent,
     ChatEvent,
     Event,
@@ -21,6 +22,7 @@ PLAYER_DEATH: _Final[_Literal["player.death"]] = PlayerDeathEvent.type
 PLAYER_SWING: _Final[_Literal["player.swing"]] = PlayerSwingEvent.type
 BLOCK_ATTACK: _Final[_Literal["block.attack"]] = BlockAttackEvent.type
 BLOCK_USE: _Final[_Literal["block.use"]] = BlockUseEvent.type
+BLOCK_TARGET_HIT: _Final[_Literal["block.target_hit"]] = BlockTargetHitEvent.type
 ITEM_USE: _Final[_Literal["item.use"]] = ItemUseEvent.type
 
 __all__ = [
@@ -29,6 +31,7 @@ __all__ = [
     "PLAYER_SWING",
     "BLOCK_ATTACK",
     "BLOCK_USE",
+    "BLOCK_TARGET_HIT",
     "ITEM_USE",
     "ChatEvent",
     "ChatEventStream",
@@ -42,5 +45,6 @@ __all__ = [
     "PlayerSwingEvent",
     "BlockAttackEvent",
     "BlockUseEvent",
+    "BlockTargetHitEvent",
     "ItemUseEvent",
 ]
