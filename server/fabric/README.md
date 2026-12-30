@@ -191,7 +191,7 @@ cd server
 ./gradlew :fabric:clean :fabric:build
 ```
 
-The mod JAR is written to `fabric/build/libs/boxloom-0.1.0-alpha.11.jar`.
+The mod JAR is written to `fabric/build/libs/boxloom-0.1.0-alpha.12.jar`.
 
 ## Docker PoC
 

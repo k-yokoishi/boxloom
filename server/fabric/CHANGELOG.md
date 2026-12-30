@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-alpha.12
+
+- Stream target block hits through `block.target_hit` with the vanilla hit
+  strength (1–15), previous redstone power, target coordinates, and optional
+  firing player. Each hit reports its own score during an existing power pulse.
+- Stream projectile collisions with blocks through `block.projectile_hit`,
+  including the block, exact hit position, hit face, projectile type and UUID,
+  dimension, and optional player owner.
+- Python SDK `0.1.0a12` adds typed event models and event constants for both
+  events, supporting `watch_event()` and `subscribe_event()`.
+
 ## 0.1.0-alpha.11
 
 - Rename the player position endpoint to `GET /v1/players/{username}/location`.
