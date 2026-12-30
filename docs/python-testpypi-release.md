@@ -24,26 +24,25 @@ The workflow can publish only from `main`. It uses the Python version in `sdks/p
 
 TestPyPI does not allow a published distribution file to be replaced. Increment the package version before publishing another build.
 
-Python SDK `0.1.0a11` uses `Vec3` for precise positions and `BlockPos` for block
-positions. Use `get_player_location(username)` or `player.get_location()` to read
-position, rotation, and dimension as a `PlayerLocation`. Players received in
-streamed events use the client that opened the stream. The SDK also adds typed
-event name constants such as `events.PLAYER_SWING` and extends `fill()` with fill
-modes and optional block-state filters. Use this SDK with Fabric mod
-`0.1.0-alpha.11` for the updated location and fill endpoints.
+Python SDK `0.1.0a12` adds `events.BLOCK_TARGET_HIT` and
+`events.BLOCK_PROJECTILE_HIT`. Use `watch_event()` or `subscribe_event()` to
+receive typed hit events with a target score or exact projectile impact position.
+Both events include the projectile type, block coordinates, dimension, and
+optional firing player. Use this SDK with Fabric mod `0.1.0-alpha.12` to receive
+the new events.
 
 ## Verify the published package
 
 The current SDK has no third-party runtime dependencies, so it can be installed directly from TestPyPI in a clean environment:
 
 ```bash
-python -m pip install --index-url https://test.pypi.org/simple/ boxloom==0.1.0a11
+python -m pip install --index-url https://test.pypi.org/simple/ boxloom==0.1.0a12
 ```
 
 Then verify the installed package:
 
 ```bash
-env -u BOXLOOM_AUTH_TOKEN python -c "import boxloom; boxloom.init(); print(boxloom.__version__); print(callable(boxloom.subscribe_event)); print(boxloom.blocks.DIAMOND_BLOCK, boxloom.entities.ZOMBIE, boxloom.items.BONE_MEAL)"
+env -u BOXLOOM_AUTH_TOKEN python -c "import boxloom; boxloom.init(); print(boxloom.__version__); print(callable(boxloom.subscribe_event)); print(boxloom.events.BLOCK_TARGET_HIT, boxloom.events.BLOCK_PROJECTILE_HIT)"
 ```
 
 ## Optional local publishing
