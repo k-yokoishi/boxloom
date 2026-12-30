@@ -1,6 +1,6 @@
 # Event stream protocol
 
-`GET /v1/events` is one long-lived Server-Sent Events (SSE) response carrying player chat, death, action, and target hit events. Clients distinguish events by their SSE event name and matching JSON `type`; WebSocket negotiation and client-to-server messages are not part of this endpoint.
+`GET /v1/events` is one long-lived Server-Sent Events (SSE) response carrying player chat, death, action, and projectile hit events. Clients distinguish events by their SSE event name and matching JSON `type`; WebSocket negotiation and client-to-server messages are not part of this endpoint.
 
 ## Opening and resuming
 
@@ -30,6 +30,7 @@ The response starts with `retry: 1000`, sends comment heartbeats during idle per
 | `block.use` | `type`, `id`, `timestamp`, `player`, action and block fields below | A request to use a block, before the interaction succeeds. |
 | `item.use` | `type`, `id`, `timestamp`, `player`, action fields below | A request to use a non-empty held item, before consumption or other changes. |
 | `block.target_hit` | `type`, `id`, `timestamp`, target hit fields below | A projectile hit a target block. |
+| `block.projectile_hit` | `type`, `id`, `timestamp`, projectile hit fields below | A projectile hit a block. |
 | `stream.reset` | `type`, `code`, `message` | The current cursor became unusable; the response ends after this event. |
 | `error` | `type`, `code`, `message` | An unrecoverable server-side stream failure; the response ends. |
 
@@ -67,6 +68,28 @@ missed. One action may produce both `player.swing` and `block.attack`; count onl
 actions, so these events do not represent raw mouse button presses or releases.
 No client-side mod is required for any of the four events. All action events
 share the same cursor and 1,024-event retention budget as chat and deaths.
+
+## Projectile block hits
+
+`block.projectile_hit` is emitted for a block collision processed by Minecraft's
+projectile hit handler. It captures the block before collision effects can
+change it. Misses, world border collisions, and entity collisions are excluded.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `player` | object or null | Projectile owner's player identity (`username`, `uuid`), or `null` without a player owner. |
+| `dimension` | string | Namespaced dimension ID. |
+| `block` | string | Namespaced ID of the hit block. |
+| `block_x`, `block_y`, `block_z` | integer | Hit block coordinates. |
+| `face` | string | Hit face, using the same directions as block action events. |
+| `projectile` | string | Namespaced projectile entity type. |
+| `projectile_uuid` | string | Unique entity ID of the projectile. |
+| `hit_x`, `hit_y`, `hit_z` | number | Exact impact position in world coordinates. |
+
+Target block collisions emit both `block.projectile_hit` and `block.target_hit`
+in that order, with separate cursors. Subscribe to `block.target_hit` to score
+each target hit once. Like other application events, both are retained in
+the shared ordered history.
 
 ## Target block hits
 

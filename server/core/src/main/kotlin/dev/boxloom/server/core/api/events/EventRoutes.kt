@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpExchange
 import dev.boxloom.server.core.ApiException
 import dev.boxloom.server.core.BoxloomEventBroker
 import dev.boxloom.server.core.BlockActionEvent
+import dev.boxloom.server.core.BlockProjectileHitEvent
 import dev.boxloom.server.core.BlockTargetHitEvent
 import dev.boxloom.server.core.ChatMessageEvent
 import dev.boxloom.server.core.EventCursorExpiredException
@@ -11,6 +12,7 @@ import dev.boxloom.server.core.InvalidEventCursorException
 import dev.boxloom.server.core.PlayerDeathEvent
 import dev.boxloom.server.core.PlayerActionEvent
 import dev.boxloom.server.core.PlayerEvent
+import dev.boxloom.server.core.ProjectileBlockEvent
 import dev.boxloom.server.core.http.Router
 import dev.boxloom.server.core.http.SseWriter
 import kotlinx.serialization.json.JsonNull
@@ -98,7 +100,7 @@ internal class EventRoutes(
                                     put("uuid", event.uuid)
                                 })
                             }
-                            if (event is BlockTargetHitEvent) {
+                            if (event is ProjectileBlockEvent) {
                                 put("player", event.player?.let { player ->
                                     buildJsonObject {
                                         put("username", player.username)
@@ -107,6 +109,14 @@ internal class EventRoutes(
                                 } ?: JsonNull)
                                 put("dimension", event.dimension)
                                 put("projectile", event.projectile)
+                            }
+                            if (event is BlockProjectileHitEvent) {
+                                put("projectile_uuid", event.projectileUuid)
+                                put("hit_x", event.hitX)
+                                put("hit_y", event.hitY)
+                                put("hit_z", event.hitZ)
+                            }
+                            if (event is BlockTargetHitEvent) {
                                 put("power", event.power)
                                 put("previous_power", event.previousPower)
                             }
@@ -127,7 +137,7 @@ internal class EventRoutes(
                             }
                             val target = when (event) {
                                 is BlockActionEvent -> event.target
-                                is BlockTargetHitEvent -> event.target
+                                is ProjectileBlockEvent -> event.target
                                 else -> null
                             }
                             if (target != null) {

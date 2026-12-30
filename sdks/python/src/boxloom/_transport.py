@@ -71,12 +71,15 @@ def _require_number(value: Mapping[str, Any], field: str) -> float:
     return float(result)
 
 
-def _require_vec3(value: Mapping[str, Any]) -> Vec3:
+def _require_vec3(
+    value: Mapping[str, Any],
+    fields: Tuple[str, str, str] = ("x", "y", "z"),
+) -> Vec3:
     try:
         return Vec3(
-            _require_number(value, "x"),
-            _require_number(value, "y"),
-            _require_number(value, "z"),
+            _require_number(value, fields[0]),
+            _require_number(value, fields[1]),
+            _require_number(value, fields[2]),
         )
     except (ValueError, OverflowError) as error:
         raise ProtocolError(f"invalid response position: {error}") from None

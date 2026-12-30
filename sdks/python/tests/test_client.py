@@ -1568,6 +1568,54 @@ class TestClient:
             with pytest.raises(boxloom.ProtocolError):
                 next(stream)
 
+    @pytest.mark.parametrize("event_filter", [None, boxloom.events.BLOCK_PROJECTILE_HIT])
+    def test_projectile_hit_events_share_stream_with_target_hits(self, event_filter):
+        stone = _projectile_hit_payload("session:1", player={"username": "Steve", "uuid": "player-uuid"})
+        target = _projectile_hit_payload("session:2", block="minecraft:target", projectile="minecraft:snowball")
+        target_hit = _target_hit_payload("session:3", projectile="minecraft:snowball")
+        for api in (boxloom, boxloom.BoxloomClient(base_url=self.base_url)):
+            _ApiHandler.stream_responses = [
+                (200, "text/event-stream",
+                 _sse("block.projectile_hit", "session:1", stone)
+                 + _sse("block.projectile_hit", "session:2", target)
+                 + _sse("block.target_hit", "session:3", target_hit))
+            ]
+            with api.watch_event(event_filter, reconnect=False) as stream:
+                first, second = next(stream), next(stream)
+                assert isinstance(first, boxloom.BlockProjectileHitEvent)
+                assert first.type == "block.projectile_hit"
+                assert first.block == boxloom.blocks.STONE
+                assert first.block_position == boxloom.BlockPos(-2, 63, 4)
+                assert first.hit_position == boxloom.Vec3(-1.5, 63.5, 4)
+                assert first.dimension == "minecraft:overworld"
+                assert first.face == "north"
+                assert first.projectile == boxloom.entities.ARROW
+                assert first.projectile_uuid == "projectile-uuid"
+                assert first.player.username == "Steve"
+                assert isinstance(second, boxloom.BlockProjectileHitEvent)
+                assert second.block == boxloom.blocks.TARGET
+                assert second.projectile == boxloom.entities.SNOWBALL
+                assert second.player is None
+                if event_filter is None:
+                    scored = next(stream)
+                    assert isinstance(scored, boxloom.BlockTargetHitEvent)
+                    assert scored.power == 15
+
+    @pytest.mark.parametrize("changes", [
+        {"id": "wrong"}, {"type": "wrong"}, {"projectile_uuid": None},
+        {"hit_x": True}, {"hit_y": "63.5"}, {"hit_z": float("inf")},
+        {"block_x": 1.5}, {"face": "invalid"}, {"player": 1},
+        {"player": {"username": "Steve"}}, {"projectile": None},
+    ])
+    def test_projectile_hit_rejects_invalid_payload(self, changes):
+        payload = _projectile_hit_payload("session:1", **changes)
+        _ApiHandler.stream_responses = [
+            (200, "text/event-stream", _sse("block.projectile_hit", "session:1", payload))
+        ]
+        with boxloom.watch_event("block.projectile_hit", reconnect=False) as stream:
+            with pytest.raises(boxloom.ProtocolError):
+                next(stream)
+
     def test_action_events_are_skipped_by_chat_filter_and_advance_resume_cursor(self):
         _ApiHandler.stream_responses = [
             (
@@ -2565,6 +2613,19 @@ def _sse(event, event_id, payload):
         "data: " + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
     )
     return ("\n".join(fields) + "\n\n").encode("utf-8")
+
+
+def _projectile_hit_payload(event_id, **changes):
+    payload = {
+        "type": "block.projectile_hit", "id": event_id,
+        "timestamp": "2026-12-19T00:00:00Z", "player": None,
+        "dimension": "minecraft:overworld", "block": "minecraft:stone",
+        "block_x": -2, "block_y": 63, "block_z": 4, "face": "north",
+        "projectile": "minecraft:arrow", "projectile_uuid": "projectile-uuid",
+        "hit_x": -1.5, "hit_y": 63.5, "hit_z": 4.0,
+    }
+    payload.update(changes)
+    return payload
 
 
 def _target_hit_payload(event_id, **changes):

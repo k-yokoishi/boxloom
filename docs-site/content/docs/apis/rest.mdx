@@ -1096,6 +1096,7 @@ The stream opens with `retry: 1000`, sends comment heartbeats while idle, and em
 | `block.use` | Common action fields plus block target fields below | A request to use a block. |
 | `item.use` | Common action fields below | A request to use a non-empty held item. |
 | `block.target_hit` | Target hit fields below | A projectile hit a target block. |
+| `block.projectile_hit` | Projectile hit fields below | A projectile hit a block. |
 | `stream.reset` | `type`, `code`, `message` | The cursor became unusable; the response ends after this event. |
 | `error` | `type`, `code`, `message` | An unrecoverable stream failure; the response ends. |
 
@@ -1120,6 +1121,14 @@ with `username` and `uuid`, or `null` for projectiles without a player owner),
 target's power before the hit, 0–15). Each hit produces an event, including
 hits during an existing power pulse. The latter retain the existing pulse
 while reporting the new hit's calculated strength.
+
+Projectile hit events carry `type`, `id`, `timestamp`, `dimension`, the block
+target fields above, `projectile` (namespaced entity type), `projectile_uuid`
+(unique projectile entity ID), `player` (player object or `null`), and
+`hit_x`, `hit_y`, `hit_z` (exact impact coordinates). The block is captured
+before its collision effects. World border, miss, and entity collisions are
+excluded. Target collisions emit `block.projectile_hit` followed by
+`block.target_hit` with a separate event ID.
 
 Event IDs are opaque and must not be parsed. Use them for deduplication when your processing and cursor persistence are not atomic.
 

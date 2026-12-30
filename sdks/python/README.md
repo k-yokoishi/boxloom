@@ -368,6 +368,7 @@ type inference for the corresponding event class. String filters are also suppor
 | `events.BLOCK_USE` | `"block.use"` | `BlockUseEvent` |
 | `events.ITEM_USE` | `"item.use"` | `ItemUseEvent` |
 | `events.BLOCK_TARGET_HIT` | `"block.target_hit"` | `BlockTargetHitEvent` |
+| `events.BLOCK_PROJECTILE_HIT` | `"block.projectile_hit"` | `BlockProjectileHitEvent` |
 
 `watch_event(events.PLAYER_DEATH)` receives only player deaths;
 `watch_event(events.CHAT_MESSAGE)` receives only chat. `watch_event` also exists on
@@ -383,8 +384,9 @@ operations. Death and action events' own `position` and `dimension` fields remai
 snapshots from when the event occurred.
 
 `EventType` includes `"chat.message"`, `"player.death"`, `"player.swing"`,
-`"block.attack"`, `"block.use"`, `"item.use"`, and `"block.target_hit"`. Type checkers reject
-unknown event type strings. `watch_event()` yields `Event`, a union of the seven
+`"block.attack"`, `"block.use"`, `"item.use"`, `"block.target_hit"`, and
+`"block.projectile_hit"`. Type checkers reject unknown event type strings.
+`watch_event()` yields `Event`, a union of the eight
 event classes, and checking `event.type` narrows it to the matching class.
 Overloads make `watch_event(events.PLAYER_DEATH)` yield `PlayerDeathEvent` directly,
 including inside a `with` block. The distribution includes `py.typed` so editors
@@ -444,6 +446,25 @@ power before the hit, from 0 to 15). It fires for each actual projectile hit
 on a target block, including hits during an existing power pulse. Minecraft
 keeps the existing pulse in that case, while each event reports its own score.
 The same filter works with `subscribe_event()` and a typed callback.
+
+Receive collisions with any block using `block.projectile_hit`:
+
+```python
+from boxloom import events, watch_event
+
+with watch_event(events.BLOCK_PROJECTILE_HIT) as hits:
+    for hit in hits:
+        print(hit.projectile, hit.block, hit.block_position, hit.hit_position)
+```
+
+`BlockProjectileHitEvent` carries the same projectile, player, dimension,
+block, block position, and face fields as the target hit event. It also has
+`projectile_uuid` (`str`) and `hit_position` (`Vec3`, the exact impact
+position). The target-specific power fields belong to `BlockTargetHitEvent`.
+The server captures the hit block before any collision effects change it.
+Target block collisions emit both events in order, so use only
+`block.target_hit` when counting target scores. Both filters are available
+with `subscribe_event()`.
 
 Receive callbacks while game logic continues on the main thread:
 
